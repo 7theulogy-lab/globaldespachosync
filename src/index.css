@@ -24,6 +24,10 @@
 
 .flash-success { animation: flash-success .3s ease-out; }
 .flash-error { animation: flash-error .3s ease-out; }
+.modal-backdrop { animation: modal-backdrop-in .14s ease-out; }
+.modal-panel { animation: modal-panel-in .18s ease-out; }
 @keyframes flash-success { from { box-shadow: inset 0 0 0 5px #10b981; } to { box-shadow: inset 0 0 0 0 transparent; } }
 @keyframes flash-error { from { box-shadow: inset 0 0 0 5px #e11d48; } to { box-shadow: inset 0 0 0 0 transparent; } }
+@keyframes modal-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-panel-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

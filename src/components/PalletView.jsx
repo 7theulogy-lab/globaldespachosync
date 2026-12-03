@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
+import ActionDialog from './ActionDialog';
 import { Icon } from './ui/Icon';
 import { formatDateTime } from '../utils/dispatch';
 import { copyText } from '../utils/excel';
@@ -8,6 +9,7 @@ import { playSound } from '../utils/audio';
 export default function PalletView({ dispatch, pallet, device, busy, onBack, onMutate, showToast }) {
   const [inputValue, setInputValue] = useState('');
   const [flash, setFlash] = useState('');
+  const [scanAction, setScanAction] = useState(null);
   const inputRef = useRef(null);
   const controller = device.role === 'controller';
   const [scanList] = useAutoAnimate({ duration: 150, easing: 'ease-out' });
@@ -25,8 +27,6 @@ export default function PalletView({ dispatch, pallet, device, busy, onBack, onM
     else { setInputValue(code); playSound('error'); triggerFlash('error'); }
     keepFocus();
   };
-  const edit = async scan => { const value = window.prompt('Corregir código:', scan.code)?.trim().toUpperCase(); if (value && value !== scan.code) await onMutate('edit_scan', { scan_id: scan.id, code: value }); };
-  const remove = async scan => { if (window.confirm(`¿Eliminar el bulto ${scan.code}?`)) await onMutate('delete_scan', { scan_id: scan.id }); keepFocus(); };
   const copyPallet = async event => { event.stopPropagation(); if (!pallet.scans.length) return; await copyText(pallet.scans.map(scan => scan.code).join('\n')); showToast('¡Pallet copiado!'); playSound('success'); keepFocus(); };
 
   return <div className={`page-width flex min-h-screen flex-col py-4 transition-colors duration-200 sm:py-6 ${flash === 'success' ? 'flash-success' : flash === 'error' ? 'flash-error' : 'bg-global-bg'}`} onClick={keepFocus}>
@@ -36,6 +36,8 @@ export default function PalletView({ dispatch, pallet, device, busy, onBack, onM
 
     <div className="mb-2 mt-5 flex items-center justify-between gap-2 px-1 py-2"><span className="text-xs font-bold uppercase tracking-widest text-global-text">Historial ({pallet.scans.length})</span>{pallet.scans.length > 0 && <button onClick={copyPallet} className="flex min-h-11 items-center gap-1 rounded-lg bg-global-soft px-3 py-2 text-xs font-semibold text-global-blue transition-transform active:scale-95"><Icon name="ClipboardList" size={14} /> Copiar Pallet</button>}</div>
 
-    <div ref={scanList} className="flex-1 space-y-2 pb-8">{pallet.scans.length === 0 ? <div className="rounded-xl border border-dashed border-global-line bg-white px-4 py-12 text-center text-global-text"><p className="text-lg font-medium">Pallet Vacío</p><p className="mt-2 text-sm">{controller ? 'No hay bultos registrados.' : 'Comience a pistolear bultos.'}</p></div> : pallet.scans.map(scan => <div key={scan.id} className="flex items-center justify-between rounded-lg border border-l-4 border-global-line border-l-global-teal bg-white p-3"><div className="min-w-0"><div className="break-all font-mono text-lg font-bold text-global-navy">{scan.code}</div>{controller && <p className="mt-1 text-xs text-global-text">{scan.createdBy || 'Sin identificar'} · {formatDateTime(scan.createdAt)}{scan.updatedAt !== scan.createdAt ? ` · Corregido por ${scan.updatedBy || 'Sin identificar'}` : ''}</p>}</div><div className="ml-2 flex">{controller && <button aria-label={`Editar ${scan.code}`} onClick={event => { event.stopPropagation(); edit(scan); }} className="rounded-lg bg-global-bg p-3 text-global-blue active:scale-90"><Icon name="Edit3" size={19} /></button>}<button aria-label={`Eliminar lectura ${scan.code}`} onClick={event => { event.stopPropagation(); remove(scan); }} className="rounded-lg bg-global-bg p-3 text-global-text active:scale-90 active:text-rose-500"><Icon name="Trash2" size={20} /></button></div></div>)}</div>
+    <div ref={scanList} className="flex-1 space-y-2 pb-8">{pallet.scans.length === 0 ? <div className="rounded-xl border border-dashed border-global-line bg-white px-4 py-12 text-center text-global-text"><p className="text-lg font-medium">Pallet Vacío</p><p className="mt-2 text-sm">{controller ? 'No hay bultos registrados.' : 'Comience a pistolear bultos.'}</p></div> : pallet.scans.map(scan => <div key={scan.id} className="flex items-center justify-between rounded-lg border border-l-4 border-global-line border-l-global-teal bg-white p-3"><div className="min-w-0"><div className="break-all font-mono text-lg font-bold text-global-navy">{scan.code}</div>{controller && <p className="mt-1 text-xs text-global-text">{scan.createdBy || 'Sin identificar'} · {formatDateTime(scan.createdAt)}{scan.updatedAt !== scan.createdAt ? ` · Corregido por ${scan.updatedBy || 'Sin identificar'}` : ''}</p>}</div><div className="ml-2 flex">{controller && <button aria-label={`Editar ${scan.code}`} onClick={event => { event.stopPropagation(); setScanAction({ type: 'edit', scan }); }} className="rounded-lg bg-global-bg p-3 text-global-blue active:scale-90"><Icon name="Edit3" size={19} /></button>}<button aria-label={`Eliminar lectura ${scan.code}`} onClick={event => { event.stopPropagation(); setScanAction({ type: 'delete', scan }); }} className="rounded-lg bg-global-bg p-3 text-global-text active:scale-90 active:text-rose-500"><Icon name="Trash2" size={20} /></button></div></div>)}</div>
+    {scanAction?.type === 'edit' ? <ActionDialog key={scanAction.scan.id} title="Corregir Código" message="Modifica el código registrado." inputLabel="Código" initialValue={scanAction.scan.code} busy={busy} onClose={() => { setScanAction(null); keepFocus(); }} onConfirm={value => onMutate('edit_scan', { scan_id: scanAction.scan.id, code: value.trim().toUpperCase() })} /> : null}
+    {scanAction?.type === 'delete' ? <ActionDialog title="Eliminar Bulto" message={`¿Eliminar el bulto ${scanAction.scan.code}? Esta acción no se puede deshacer.`} danger busy={busy} confirmLabel="Eliminar" onClose={() => { setScanAction(null); keepFocus(); }} onConfirm={() => onMutate('delete_scan', { scan_id: scanAction.scan.id })} /> : null}
   </div>;
 }
