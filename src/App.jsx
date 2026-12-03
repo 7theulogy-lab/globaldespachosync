@@ -104,7 +104,7 @@ export default function App() {
       {loading ? <div className="flex min-h-screen items-center justify-center bg-global-bg text-global-blue"><LoaderCircle className="animate-spin" size={36} /></div>
         : view.name === 'pallet' && activeDispatch && activePallet ? <PalletView dispatch={activeDispatch} pallet={activePallet} device={device} busy={busy} onBack={back} onMutate={mutate} showToast={showToast} />
         : view.name === 'dispatch' && activeDispatch ? <DispatchView dispatch={activeDispatch} device={device} busy={busy} onBack={back} onOpenPallet={palletId => navigate({ name: 'pallet', dispatchId: activeDispatch.id, palletId })} onMutate={mutate} onCopy={copyDispatch} />
-        : <Dashboard dispatches={dispatches} device={device} busy={busy} onCreate={payload => mutate('create_dispatch', payload)} onOpen={dispatchId => navigate({ name: 'dispatch', dispatchId, palletId: null })} onMutate={mutate} onCopy={copyDispatch} onLogout={logout} onRefresh={refresh} />}
+        : <Dashboard dispatches={dispatches} device={device} busy={busy} onCreate={payload => mutate('create_dispatch', payload)} onOpen={dispatchId => navigate({ name: 'dispatch', dispatchId, palletId: null })} onMutate={mutate} onCopy={copyDispatch} onLogout={logout} />}
       {toast && <div className={`fixed left-1/2 top-4 z-[70] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-2 rounded-xl px-4 py-3 font-bold shadow-xl ${toast.type === 'error' ? 'bg-rose-700 text-white' : 'bg-emerald-500 text-slate-950'}`}>{toast.type === 'error' ? <TriangleAlert size={20} /> : <CheckCircle2 size={20} />}{toast.message}</div>}
     </>
   );

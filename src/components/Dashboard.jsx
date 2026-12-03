@@ -5,7 +5,7 @@ import { Icon } from './ui/Icon';
 import { RETAILERS } from '../constants/retailers';
 import { dispatchProgress, formatDate, formatDateTime, parseExpected, toLocalDateInput } from '../utils/dispatch';
 
-export default function Dashboard({ dispatches, device, busy, onCreate, onOpen, onMutate, onCopy, onLogout, onRefresh }) {
+export default function Dashboard({ dispatches, device, busy, onCreate, onOpen, onMutate, onCopy, onLogout }) {
   const [creating, setCreating] = useState(false);
   const [retailer, setRetailer] = useState(RETAILERS[0]);
   const [expected, setExpected] = useState('');
@@ -30,7 +30,6 @@ export default function Dashboard({ dispatches, device, busy, onCreate, onOpen, 
       <div className="page-width flex items-center gap-4 py-5 sm:gap-6">
         <img src="/globalmarket-logo.png" alt="Globalmarket Enterprise" className="h-16 w-16 shrink-0 rounded-full object-contain sm:h-20 sm:w-20" />
         <div className="min-w-0 flex-1"><p className="text-xs tracking-wide text-white/80">Centro de distribución</p><p className="mt-1 text-xl font-semibold text-white">Despachos</p><p className="mt-1 text-[11px] font-semibold text-white/75">{device.label}</p></div>
-        <button onClick={onRefresh} aria-label="Actualizar" className="min-h-11 min-w-11 rounded-lg p-2 text-white active:bg-white/15"><Icon name="Refresh" size={19} className="mx-auto" /></button>
         {!controller && <button onClick={() => setCreating(true)} className="flex min-h-11 items-center gap-1.5 rounded-lg border border-white/40 bg-white/15 px-3 text-sm font-semibold text-white active:bg-white/25"><Icon name="Plus" size={18} /> Nuevo</button>}
         <button onClick={onLogout} aria-label="Cerrar sesión" className="min-h-11 min-w-11 rounded-lg p-2 text-white active:bg-white/15"><Icon name="LogOut" size={19} className="mx-auto" /></button>
       </div>
