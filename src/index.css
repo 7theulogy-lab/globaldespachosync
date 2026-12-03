@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { @apply bg-global-bg; }
+  body { @apply m-0 min-w-[320px] bg-global-bg text-global-navy antialiased; }
+  button, input, select { -webkit-tap-highlight-color: transparent; }
+  button { touch-action: manipulation; }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid #63A1AC;
+    outline-offset: 2px;
+  }
+  input, select { min-height: 48px; }
+}
+
+@layer components {
+  .page-width { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8; }
+  .brand-header { @apply bg-gradient-to-r from-global-blue to-global-teal text-white; }
+  .card { @apply rounded-xl border border-global-line bg-white shadow-sm; }
+  .btn-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-global-blue px-4 py-2 font-semibold text-white active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-secondary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-global-line bg-white px-4 py-2 font-semibold text-global-blue active:bg-global-soft disabled:opacity-50; }
+  .field { @apply w-full rounded-lg border border-global-line bg-white px-3 py-2 text-global-navy outline-none focus:border-global-blue; }
+}
+
+.flash-success { animation: flash-success .3s ease-out; }
+.flash-error { animation: flash-error .3s ease-out; }
+@keyframes flash-success { from { box-shadow: inset 0 0 0 5px #10b981; } to { box-shadow: inset 0 0 0 0 transparent; } }
+@keyframes flash-error { from { box-shadow: inset 0 0 0 5px #e11d48; } to { box-shadow: inset 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
