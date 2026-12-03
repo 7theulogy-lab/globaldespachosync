@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { Icon } from './ui/Icon';
 import { formatDateTime } from '../utils/dispatch';
 import { copyText } from '../utils/excel';
@@ -9,6 +10,7 @@ export default function PalletView({ dispatch, pallet, device, busy, onBack, onM
   const [flash, setFlash] = useState('');
   const inputRef = useRef(null);
   const controller = device.role === 'controller';
+  const [scanList] = useAutoAnimate({ duration: 150, easing: 'ease-out' });
 
   useEffect(() => { if (!controller) { const timer = setTimeout(() => inputRef.current?.focus(), 100); return () => clearTimeout(timer); } }, [controller]);
   const keepFocus = () => { if (!controller) inputRef.current?.focus(); };
@@ -34,6 +36,6 @@ export default function PalletView({ dispatch, pallet, device, busy, onBack, onM
 
     <div className="mb-2 mt-5 flex items-center justify-between gap-2 px-1 py-2"><span className="text-xs font-bold uppercase tracking-widest text-global-text">Historial ({pallet.scans.length})</span>{pallet.scans.length > 0 && <button onClick={copyPallet} className="flex min-h-11 items-center gap-1 rounded-lg bg-global-soft px-3 py-2 text-xs font-semibold text-global-blue transition-transform active:scale-95"><Icon name="ClipboardList" size={14} /> Copiar Pallet</button>}</div>
 
-    <div className="flex-1">{pallet.scans.length === 0 ? <div className="rounded-xl border border-dashed border-global-line bg-white px-4 py-12 text-center text-global-text"><p className="text-lg font-medium">Pallet Vacío</p><p className="mt-2 text-sm">{controller ? 'No hay bultos registrados.' : 'Comience a pistolear bultos.'}</p></div> : <div className="space-y-2 pb-8">{pallet.scans.map(scan => <div key={scan.id} className="flex items-center justify-between rounded-lg border border-l-4 border-global-line border-l-global-teal bg-white p-3"><div className="min-w-0"><div className="break-all font-mono text-lg font-bold text-global-navy">{scan.code}</div>{controller && <p className="mt-1 text-xs text-global-text">{scan.createdBy || 'Sin identificar'} · {formatDateTime(scan.createdAt)}{scan.updatedAt !== scan.createdAt ? ` · Corregido por ${scan.updatedBy || 'Sin identificar'}` : ''}</p>}</div><div className="ml-2 flex">{controller && <button aria-label={`Editar ${scan.code}`} onClick={event => { event.stopPropagation(); edit(scan); }} className="rounded-lg bg-global-bg p-3 text-global-blue active:scale-90"><Icon name="Edit3" size={19} /></button>}<button aria-label={`Eliminar lectura ${scan.code}`} onClick={event => { event.stopPropagation(); remove(scan); }} className="rounded-lg bg-global-bg p-3 text-global-text active:scale-90 active:text-rose-500"><Icon name="Trash2" size={20} /></button></div></div>)}</div>}</div>
+    <div ref={scanList} className="flex-1 space-y-2 pb-8">{pallet.scans.length === 0 ? <div className="rounded-xl border border-dashed border-global-line bg-white px-4 py-12 text-center text-global-text"><p className="text-lg font-medium">Pallet Vacío</p><p className="mt-2 text-sm">{controller ? 'No hay bultos registrados.' : 'Comience a pistolear bultos.'}</p></div> : pallet.scans.map(scan => <div key={scan.id} className="flex items-center justify-between rounded-lg border border-l-4 border-global-line border-l-global-teal bg-white p-3"><div className="min-w-0"><div className="break-all font-mono text-lg font-bold text-global-navy">{scan.code}</div>{controller && <p className="mt-1 text-xs text-global-text">{scan.createdBy || 'Sin identificar'} · {formatDateTime(scan.createdAt)}{scan.updatedAt !== scan.createdAt ? ` · Corregido por ${scan.updatedBy || 'Sin identificar'}` : ''}</p>}</div><div className="ml-2 flex">{controller && <button aria-label={`Editar ${scan.code}`} onClick={event => { event.stopPropagation(); edit(scan); }} className="rounded-lg bg-global-bg p-3 text-global-blue active:scale-90"><Icon name="Edit3" size={19} /></button>}<button aria-label={`Eliminar lectura ${scan.code}`} onClick={event => { event.stopPropagation(); remove(scan); }} className="rounded-lg bg-global-bg p-3 text-global-text active:scale-90 active:text-rose-500"><Icon name="Trash2" size={20} /></button></div></div>)}</div>
   </div>;
 }

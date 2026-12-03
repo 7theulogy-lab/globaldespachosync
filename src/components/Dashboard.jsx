@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import DispatchStatus from './DispatchStatus';
 import Modal from './Modal';
 import { Icon } from './ui/Icon';
@@ -11,6 +12,7 @@ export default function Dashboard({ dispatches, device, busy, onCreate, onOpen, 
   const [expected, setExpected] = useState('');
   const [date, setDate] = useState(toLocalDateInput());
   const controller = device.role === 'controller';
+  const [dispatchList] = useAutoAnimate({ duration: 180, easing: 'ease-out' });
 
   const create = async event => {
     event.preventDefault();
@@ -37,8 +39,8 @@ export default function Dashboard({ dispatches, device, busy, onCreate, onOpen, 
 
     <main className="page-width flex-1 space-y-4 py-6 sm:py-8">
       <div className="mb-6"><p className="text-xs font-semibold uppercase tracking-wider text-global-blue">{controller ? 'Vista Controlador' : 'Orden y escaneo'}</p><h1 className="mt-2 text-2xl font-bold text-global-navy sm:text-3xl">Control de despachos</h1><p className="mt-2 text-sm text-global-text">Organiza los bultos de cada cliente, pallet por pallet.</p></div>
-      {dispatches.length === 0 ? <div className="rounded-2xl border border-dashed border-global-line bg-white px-5 py-14 text-center text-global-text"><div className="mb-3 flex justify-center opacity-50"><Icon name="ClipboardList" size={48} /></div><p className="text-lg font-medium">No hay despachos activos</p>{!controller && <p className="text-sm">Toca “Nuevo” para comenzar</p>}</div>
-        : dispatches.map(dispatch => <DispatchCard key={dispatch.id} dispatch={dispatch} controller={controller} busy={busy} onOpen={onOpen} onMutate={onMutate} onCopy={onCopy} onDelete={() => remove(dispatch)} />)}
+      <div ref={dispatchList} className="space-y-4">{dispatches.length === 0 ? <div className="rounded-2xl border border-dashed border-global-line bg-white px-5 py-14 text-center text-global-text"><div className="mb-3 flex justify-center opacity-50"><Icon name="ClipboardList" size={48} /></div><p className="text-lg font-medium">No hay despachos activos</p>{!controller && <p className="text-sm">Toca “Nuevo” para comenzar</p>}</div>
+        : dispatches.map(dispatch => <DispatchCard key={dispatch.id} dispatch={dispatch} controller={controller} busy={busy} onOpen={onOpen} onMutate={onMutate} onCopy={onCopy} onDelete={() => remove(dispatch)} />)}</div>
     </main>
 
     {creating && <Modal title="Nuevo Despacho" onClose={() => setCreating(false)}><form onSubmit={create} className="space-y-4"><div><label htmlFor="new-retailer" className="mb-1 block text-sm font-bold uppercase tracking-wider text-global-text">Retail / Cliente</label><select id="new-retailer" value={retailer} onChange={event => setRetailer(event.target.value)} className="field text-lg">{RETAILERS.map(value => <option key={value}>{value}</option>)}</select></div><div><label htmlFor="new-date" className="mb-1 block text-sm font-bold uppercase tracking-wider text-global-text">Fecha del despacho</label><input id="new-date" type="date" required value={date} onChange={event => setDate(event.target.value)} className="field text-lg" /></div><div><label htmlFor="new-expected" className="mb-1 block text-sm font-bold uppercase tracking-wider text-global-text">Total Bultos (Opcional)</label><input id="new-expected" type="number" min="1" step="1" inputMode="numeric" placeholder="Ej: 150" value={expected} onChange={event => setExpected(event.target.value)} className="field text-lg" /></div><div className="mt-6 flex gap-3"><button type="button" onClick={() => setCreating(false)} className="flex-1 rounded-lg bg-slate-100 py-3 font-bold text-global-navy">Cancelar</button><button disabled={busy} className="flex-1 rounded-lg bg-global-blue py-3 font-bold text-white">Crear</button></div></form></Modal>}
