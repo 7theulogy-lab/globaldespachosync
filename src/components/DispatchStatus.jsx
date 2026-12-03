@@ -13,7 +13,7 @@ export default function DispatchStatus({ dispatch, onToggle, disabled = false })
   return (
     <button type="button" onClick={onToggle} disabled={disabled}
       aria-label={`${labels[status]}. ${status === 'dispatched' ? 'Revertir despacho' : 'Marcar como despachado'}`}
-      className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-bold disabled:opacity-60 ${styles[status]}`}>
+      className={`min-h-11 rounded border px-3 py-2 text-sm font-bold disabled:opacity-60 ${styles[status]}`}>
       {labels[status]}
     </button>
   );

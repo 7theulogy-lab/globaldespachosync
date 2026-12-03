@@ -3,8 +3,7 @@
 @tailwind utilities;
 
 @layer base {
-  html { @apply bg-global-bg; }
-  body { @apply m-0 min-w-[320px] bg-global-bg text-global-navy antialiased; }
+  body { @apply m-0 min-w-[320px] bg-global-bg text-global-navy font-sans; }
   button, input, select { -webkit-tap-highlight-color: transparent; }
   button { touch-action: manipulation; }
   button:focus-visible, input:focus-visible, select:focus-visible {
@@ -15,7 +14,7 @@
 }
 
 @layer components {
-  .page-width { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8; }
+  .page-width { @apply mx-auto w-full max-w-3xl px-4 sm:px-8; }
   .brand-header { @apply bg-gradient-to-r from-global-blue to-global-teal text-white; }
   .card { @apply rounded-xl border border-global-line bg-white shadow-sm; }
   .btn-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-global-blue px-4 py-2 font-semibold text-white active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50; }

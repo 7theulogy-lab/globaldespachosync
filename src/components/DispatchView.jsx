@@ -1,39 +1,23 @@
 import { useState } from 'react';
-import { ArrowLeft, Box, ChevronRight, ClipboardCopy, Edit3, History, Plus, Search, Trash2, UserRound } from 'lucide-react';
 import DispatchStatus from './DispatchStatus';
 import Modal from './Modal';
+import { Icon } from './ui/Icon';
 import { RETAILERS } from '../constants/retailers';
 import { dispatchProgress, findScanOccurrences, formatDate, formatDateTime, parseExpected } from '../utils/dispatch';
 
-const ACTIVITY_LABELS = {
-  create_dispatch: 'Creó el despacho',
-  edit_dispatch: 'Modificó los datos del despacho',
-  toggle_status: 'Cambió el estado del despacho',
-  create_pallet: 'Creó un pallet',
-  rename_pallet: 'Renombró un pallet',
-  delete_pallet: 'Eliminó un pallet',
-  add_scan: 'Agregó un código',
-  edit_scan: 'Corrigió un código',
-  delete_scan: 'Eliminó un código'
-};
-
-function activityDetail(activity) {
-  if (activity.action === 'add_scan' || activity.action === 'delete_scan') return activity.details?.code;
-  if (activity.action === 'edit_scan') return `${activity.details?.from ?? ''} → ${activity.details?.to ?? ''}`;
-  if (activity.action === 'rename_pallet') return activity.details?.name;
-  if (activity.action === 'edit_dispatch') return activity.details?.retailer;
-  return '';
-}
+const ACTIVITY_LABELS = { create_dispatch: 'Creó el despacho', edit_dispatch: 'Modificó el despacho', toggle_status: 'Cambió el estado', create_pallet: 'Creó un pallet', rename_pallet: 'Renombró un pallet', delete_pallet: 'Eliminó un pallet', add_scan: 'Agregó un código', edit_scan: 'Corrigió un código', delete_scan: 'Eliminó un código' };
 
 export default function DispatchView({ dispatch, device, busy, onBack, onOpenPallet, onMutate, onCopy }) {
-  const [search, setSearch] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
   const [editing, setEditing] = useState(false);
   const [retailer, setRetailer] = useState(dispatch.retailer);
   const [expected, setExpected] = useState(dispatch.expectedBultos ?? '');
   const [date, setDate] = useState(dispatch.dispatchDate);
   const controller = device.role === 'controller';
-  const { total, extra } = dispatchProgress(dispatch);
-  const results = findScanOccurrences(dispatch, search);
+  const { total, status, extra } = dispatchProgress(dispatch);
+  const headerStyle = { preparing: 'bg-white border-rose-600', pending: 'bg-white border-orange-500', dispatched: 'bg-white border-emerald-600' }[status];
+  const normalizedSearch = searchTerm.trim();
+  const searchResults = findScanOccurrences(dispatch, normalizedSearch);
 
   const saveDetails = async event => {
     event.preventDefault();
@@ -41,58 +25,24 @@ export default function DispatchView({ dispatch, device, busy, onBack, onOpenPal
     try { parsed = parseExpected(expected); } catch (error) { window.alert(error.message); return; }
     if (await onMutate('edit_dispatch', { dispatch_id: dispatch.id, retailer, expected_bultos: parsed, dispatch_date: date })) setEditing(false);
   };
+  const renamePallet = async pallet => { const name = window.prompt('Nuevo nombre del pallet:', pallet.name)?.trim(); if (name) await onMutate('rename_pallet', { pallet_id: pallet.id, name }); };
+  const deletePallet = async pallet => { if (window.confirm(`¿Eliminar ${pallet.name} y todos sus códigos?`)) await onMutate('delete_pallet', { pallet_id: pallet.id }); };
 
-  const createPallet = () => onMutate('create_pallet', { dispatch_id: dispatch.id });
-  const renamePallet = async pallet => {
-    const name = window.prompt('Nuevo nombre del pallet:', pallet.name)?.trim();
-    if (name) await onMutate('rename_pallet', { pallet_id: pallet.id, name });
-  };
-  const deletePallet = async pallet => {
-    if (window.confirm(`¿Eliminar ${pallet.name} y todos sus códigos?`)) await onMutate('delete_pallet', { pallet_id: pallet.id });
-  };
+  return <div className="page-width flex min-h-screen flex-col py-4 sm:py-6">
+    <header className={`rounded-xl border border-b-4 border-global-line p-4 shadow-sm ${headerStyle}`}>
+      <div className="mb-4 flex flex-wrap items-center gap-3"><button aria-label="Volver a despachos" onClick={onBack} className="min-h-11 min-w-11 rounded-lg bg-global-soft p-2 text-global-blue transition-transform active:scale-90"><Icon name="ArrowLeft" size={24} /></button><h1 className="min-w-0 flex-1 break-words text-xl font-bold uppercase text-global-navy">{dispatch.retailer}</h1><DispatchStatus dispatch={dispatch} disabled={busy} onToggle={() => onMutate('toggle_status', { dispatch_id: dispatch.id })} /></div>
+      <div className="flex flex-wrap items-end justify-between gap-4"><div><div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-global-text">Progreso Total <button onClick={() => setEditing(true)} className="flex items-center gap-1 rounded bg-global-soft px-2 py-0.5 text-global-blue transition-transform active:scale-90"><Icon name="Edit3" size={12} /> Editar</button></div><div className="text-2xl font-bold text-global-navy">{total} <span className="text-sm font-medium text-global-text">/ {dispatch.expectedBultos || '∞'} Bultos</span></div>{extra > 0 && <p className="text-sm text-orange-700">{extra} de más</p>}</div><button onClick={() => onCopy(dispatch)} className="flex items-center gap-2 rounded-lg bg-global-blue px-3 py-2 text-sm font-bold text-white shadow-sm transition-transform active:scale-95"><Icon name="ClipboardList" size={18} /> Copiar Excel</button></div>
+    </header>
 
-  return (
-    <div className="min-h-screen bg-global-bg">
-      <header className="brand-header">
-        <div className="page-width py-4 sm:py-5">
-          <div className="flex flex-wrap items-center gap-3">
-            <button onClick={onBack} aria-label="Volver a despachos" className="rounded-lg bg-white/15 p-3 text-white active:bg-white/25"><ArrowLeft size={22} /></button>
-            <div className="min-w-0 flex-1"><p className="text-xs text-white/75">{controller ? 'Vista Controlador' : device.label}</p><h1 className="break-words text-xl font-bold uppercase sm:text-2xl">{dispatch.retailer}</h1></div>
-            <DispatchStatus dispatch={dispatch} disabled={busy} onToggle={() => onMutate('toggle_status', { dispatch_id: dispatch.id })} />
-          </div>
-        </div>
-      </header>
+    <div className="flex-1 py-5">
+      {controller && <section className="mb-5 rounded-xl border border-global-line bg-white p-4 shadow-sm"><h2 className="text-xs font-bold uppercase tracking-widest text-global-blue">Control y trazabilidad</h2><dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3"><div><dt className="text-global-text">Fecha despacho</dt><dd className="font-bold">{formatDate(dispatch.dispatchDate)}</dd></div><div><dt className="text-global-text">Creado</dt><dd className="font-bold">{dispatch.createdBy || 'Sin identificar'}</dd><dd className="text-xs text-global-text">{formatDateTime(dispatch.createdAt)}</dd></div><div><dt className="text-global-text">Último cambio</dt><dd className="font-bold">{dispatch.updatedBy || 'Sin identificar'}</dd><dd className="text-xs text-global-text">{formatDateTime(dispatch.updatedAt)}</dd></div></dl>{dispatch.activity?.length > 0 && <div className="mt-4 border-t border-global-line pt-3"><p className="mb-2 text-xs font-bold uppercase tracking-widest text-global-text">Actividad reciente</p><div className="max-h-44 space-y-2 overflow-y-auto">{dispatch.activity.map(activity => <div key={activity.id} className="flex items-start justify-between gap-3 rounded-lg bg-global-bg px-3 py-2 text-xs"><span><strong>{ACTIVITY_LABELS[activity.action] || 'Actualizó el despacho'}</strong><br /><span className="text-global-blue">{activity.device || 'Sin identificar'}</span></span><span className="shrink-0 text-right text-global-text">{formatDateTime(activity.createdAt)}</span></div>)}</div></div>}</section>}
 
-      <main className="page-width grid gap-5 py-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:py-7">
-        <div className="space-y-5">
-          <section className="card p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div><p className="text-xs font-bold uppercase tracking-widest text-global-text">Progreso total</p><p className="mt-1 text-3xl font-bold">{total} <span className="text-base font-medium text-global-text">/ {dispatch.expectedBultos || '∞'} bultos</span></p>{extra > 0 && <p className="text-sm font-semibold text-orange-700">{extra} de más</p>}</div>
-              <div className="flex flex-wrap gap-2"><button onClick={() => setEditing(true)} className="btn-secondary"><Edit3 size={17} /> Editar datos</button><button onClick={() => onCopy(dispatch)} className="btn-primary"><ClipboardCopy size={17} /> Copiar Excel</button></div>
-            </div>
-            <dl className="mt-5 grid gap-3 border-t border-global-line pt-4 text-sm sm:grid-cols-3">
-              <div><dt className="text-global-text">Fecha del despacho</dt><dd className="font-bold">{formatDate(dispatch.dispatchDate)}</dd></div>
-              <div><dt className="text-global-text">Creado</dt><dd className="font-bold">{formatDateTime(dispatch.createdAt)}</dd><dd className="text-xs text-global-text">{dispatch.createdBy || 'Sin identificar'}</dd></div>
-              <div><dt className="text-global-text">Última modificación</dt><dd className="font-bold">{formatDateTime(dispatch.updatedAt)}</dd><dd className="text-xs text-global-text">{dispatch.updatedBy || 'Sin identificar'}</dd></div>
-            </dl>
-          </section>
+      <section className="mb-5 rounded-xl border border-global-line bg-white p-4 shadow-sm"><label htmlFor="dispatch-code-search" className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-global-blue"><Icon name="Search" size={16} /> Buscar código en pallets</label><div className="relative"><input id="dispatch-code-search" type="search" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Escribe o escanea un código..." autoComplete="off" className="w-full rounded-xl border-2 border-global-line bg-white py-3 pl-3 pr-12 font-mono text-lg uppercase text-global-navy outline-none placeholder:text-base placeholder:normal-case placeholder:text-slate-400 focus:border-global-blue" />{searchTerm && <button type="button" aria-label="Limpiar búsqueda" onClick={() => setSearchTerm('')} className="absolute inset-y-1 right-1 min-h-11 min-w-11 rounded-lg text-global-text active:bg-global-soft"><Icon name="X" size={20} className="mx-auto" /></button>}</div>{normalizedSearch && searchResults.totalOccurrences === 0 && <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">No se encontró este código en ningún pallet.</div>}{normalizedSearch && searchResults.totalOccurrences > 0 && <div className="mt-3"><p className="mb-2 text-sm font-bold text-global-navy">{searchResults.totalOccurrences} coincidencias en {searchResults.totalPallets} pallets</p><div className="space-y-2">{searchResults.pallets.map(result => <button type="button" key={result.id} onClick={() => onOpenPallet(result.id)} className="flex min-h-11 w-full items-center justify-between rounded-lg border border-global-line bg-global-bg px-3 py-2 text-left active:bg-global-soft"><span className="font-bold text-global-navy">{result.name}</span><span className="flex items-center gap-2 text-sm font-semibold text-global-blue">{result.count} apariciones <Icon name="ChevronRight" size={18} /></span></button>)}</div></div>}</section>
 
-          <section className="card p-4">
-            <label htmlFor="dispatch-search" className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-global-blue"><Search size={16} /> Buscar código en pallets</label>
-            <input id="dispatch-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Escribe o escanea un código..." className="field font-mono uppercase" />
-            {search.trim() && <div className="mt-3 text-sm">{results.totalOccurrences === 0 ? <p className="rounded-lg bg-rose-50 p-3 font-semibold text-rose-700">No se encontró el código.</p> : <><p className="font-bold">{results.totalOccurrences} coincidencias en {results.totalPallets} pallets</p><div className="mt-2 grid gap-2 sm:grid-cols-2">{results.pallets.map(result => <button key={result.id} onClick={() => onOpenPallet(result.id)} className="flex min-h-11 items-center justify-between rounded-lg bg-global-soft px-3 font-semibold"><span>{result.name}</span><span className="flex items-center gap-1 text-global-blue">{result.count}<ChevronRight size={17} /></span></button>)}</div></>}</div>}
-          </section>
-
-          <section>
-            <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-bold uppercase tracking-widest text-global-text">Pallets ({dispatch.pallets.length})</h2>{!controller && <button onClick={createPallet} disabled={busy} className="btn-secondary"><Plus size={17} /> Crear pallet</button>}</div>
-            {dispatch.pallets.length === 0 ? <div className="card border-dashed py-12 text-center text-global-text"><Box className="mx-auto mb-2 opacity-40" size={40} />No hay pallets creados</div> : <div className="grid gap-3 md:grid-cols-2">{dispatch.pallets.map(pallet => <article key={pallet.id} className="card overflow-hidden"><button onClick={() => onOpenPallet(pallet.id)} className="flex w-full items-center justify-between p-4 text-left active:bg-global-soft"><div className="flex items-center gap-3"><span className="rounded-lg bg-global-soft p-3 text-global-blue"><Box size={22} /></span><div><h3 className="font-bold">{pallet.name}</h3><p className="text-sm font-semibold text-global-blue">{pallet.scans.length} bultos</p></div></div><ChevronRight className="text-global-text" /></button><div className="flex justify-end gap-2 border-t border-global-line bg-global-bg p-2"><button onClick={() => renamePallet(pallet)} className="btn-secondary min-h-10 px-3 text-xs"><Edit3 size={14} /> Renombrar</button><button onClick={() => deletePallet(pallet)} className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-rose-50 px-3 text-xs font-bold text-rose-700"><Trash2 size={14} /> Eliminar</button></div></article>)}</div>}
-          </section>
-        </div>
-
-        {controller && <aside className="card h-fit p-5 lg:sticky lg:top-5"><div className="flex items-center gap-2 text-global-blue"><UserRound size={20} /><h2 className="font-bold">Control del despacho</h2></div><p className="mt-3 text-sm text-global-text">Puedes revisar, corregir y copiar la información. El ingreso de códigos está reservado para las PDA.</p><div className="mt-5 flex items-center gap-2 border-b border-global-line pb-3"><History size={18} className="text-global-blue" /><h3 className="text-xs font-bold uppercase tracking-wider text-global-text">Actividad reciente</h3></div>{dispatch.activity?.length ? <ol className="max-h-[34rem] divide-y divide-global-line overflow-y-auto">{dispatch.activity.map(activity => { const detail = activityDetail(activity); return <li key={activity.id} className="py-3"><p className="text-sm font-bold">{ACTIVITY_LABELS[activity.action] ?? 'Actualizó el despacho'}</p>{detail ? <p className="break-all font-mono text-xs text-global-blue">{detail}</p> : null}<p className="mt-1 text-xs text-global-text"><span className="font-bold">{activity.device || 'Sin identificar'}</span> · {formatDateTime(activity.createdAt)}</p></li>; })}</ol> : <p className="py-4 text-sm text-global-text">Todavía no hay movimientos registrados.</p>}</aside>}
-      </main>
-
-      {editing && <Modal title="Editar despacho" onClose={() => setEditing(false)}><form onSubmit={saveDetails} className="space-y-4"><div><label htmlFor="edit-retailer" className="mb-1 block text-sm font-bold">Seller</label><select id="edit-retailer" className="field" value={retailer} onChange={event => setRetailer(event.target.value)}>{RETAILERS.map(value => <option key={value}>{value}</option>)}</select></div><div><label htmlFor="edit-date" className="mb-1 block text-sm font-bold">Fecha del despacho</label><input id="edit-date" type="date" required className="field" value={date} onChange={event => setDate(event.target.value)} /></div><div><label htmlFor="edit-expected" className="mb-1 block text-sm font-bold">Total de bultos</label><input id="edit-expected" type="number" min="1" step="1" className="field" value={expected} onChange={event => setExpected(event.target.value)} /></div><div className="flex gap-3 pt-2"><button type="button" onClick={() => setEditing(false)} className="btn-secondary flex-1">Cancelar</button><button disabled={busy} className="btn-primary flex-1">Guardar</button></div></form></Modal>}
+      <div className="mb-4 flex items-center justify-between"><h2 className="text-sm font-bold uppercase tracking-widest text-global-text">Pallets ({dispatch.pallets.length})</h2>{!controller && <button onClick={() => onMutate('create_pallet', { dispatch_id: dispatch.id })} disabled={busy} className="flex min-h-11 items-center gap-1 rounded-lg bg-global-soft px-3 py-2 text-sm font-semibold text-global-blue active:scale-95"><Icon name="Plus" size={16} /> Crear Pallet</button>}</div>
+      {dispatch.pallets.length === 0 ? <div className="rounded-xl border border-dashed border-global-line bg-white py-12 text-center text-global-text"><div className="mb-2 flex justify-center opacity-50"><Icon name="Box" size={40} /></div><p>No hay pallets creados</p></div> : <div className="grid grid-cols-1 gap-3">{dispatch.pallets.map(pallet => <div key={pallet.id} className="flex flex-col overflow-hidden rounded-xl border border-global-line bg-white shadow"><div className="flex cursor-pointer items-center justify-between p-4 active:bg-global-soft" onClick={() => onOpenPallet(pallet.id)}><div className="flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-lg bg-global-bg text-global-text"><Icon name="Box" size={24} /></div><div><h3 className="text-lg font-bold text-global-navy">{pallet.name}</h3><p className="text-sm font-bold text-global-blue">{pallet.scans.length} Bultos</p></div></div><div className="text-global-text"><Icon name="ChevronRight" /></div></div><div className="flex justify-end gap-2 border-t border-global-line bg-global-bg px-3 py-2"><button onClick={event => { event.stopPropagation(); renamePallet(pallet); }} className="flex min-h-11 items-center gap-1 rounded bg-white px-3 py-2 text-xs font-bold text-global-text active:bg-global-soft"><Icon name="Edit3" size={14} /> Editar</button><button onClick={event => { event.stopPropagation(); deletePallet(pallet); }} className="flex min-h-11 items-center gap-1 rounded bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 active:bg-rose-100"><Icon name="Trash2" size={14} /> Eliminar</button></div></div>)}</div>}
     </div>
-  );
+
+    {editing && <Modal title="Editar Despacho" onClose={() => setEditing(false)}><form onSubmit={saveDetails} className="space-y-4"><div><label htmlFor="edit-retailer" className="mb-1 block text-sm font-bold text-global-text">Retail / Cliente</label><select id="edit-retailer" className="field" value={retailer} onChange={event => setRetailer(event.target.value)}>{RETAILERS.map(value => <option key={value}>{value}</option>)}</select></div><div><label htmlFor="edit-date" className="mb-1 block text-sm font-bold text-global-text">Fecha del despacho</label><input id="edit-date" type="date" required className="field" value={date} onChange={event => setDate(event.target.value)} /></div><div><label htmlFor="edit-expected" className="mb-1 block text-sm font-bold text-global-text">Total Bultos</label><input id="edit-expected" type="number" min="1" step="1" className="field" value={expected} onChange={event => setExpected(event.target.value)} /></div><div className="flex gap-3 pt-2"><button type="button" onClick={() => setEditing(false)} className="flex-1 rounded-lg bg-slate-100 py-3 font-bold">Cancelar</button><button disabled={busy} className="flex-1 rounded-lg bg-global-blue py-3 font-bold text-white">Confirmar</button></div></form></Modal>}
+  </div>;
 }
